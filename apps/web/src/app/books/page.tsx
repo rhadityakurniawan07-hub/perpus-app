@@ -49,8 +49,6 @@ export default function BooksPage() {
   const [category, setCategory] = useState('');
   const [sortBy, setSortBy] = useState('rating');
   const [minRating, setMinRating] = useState(false);
-  const [minYear, setMinYear] = useState('');
-  const [maxYear, setMaxYear] = useState('');
   const [paramsReady, setParamsReady] = useState(false);
   const [readingMap, setReadingMap] = useState<Record<string, ReadingStatusValue>>({});
 
@@ -86,14 +84,12 @@ export default function BooksPage() {
       search,
       category,
       minRating: minRating ? '4.5' : undefined,
-      minYear: minYear || undefined,
-      maxYear: maxYear || undefined,
       sortBy,
       order: sortBy === 'rating' || sortBy === 'year' ? 'desc' : 'asc',
       page: 1,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paramsReady, search, category, minRating, minYear, maxYear, sortBy]);
+  }, [paramsReady, search, category, minRating, sortBy]);
 
   // Debounce Google Books fetch
   useEffect(() => {
@@ -318,26 +314,7 @@ export default function BooksPage() {
                 </label>
               )}
 
-              {/* Year range filter */}
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  value={minYear}
-                  onChange={(e) => setMinYear(e.target.value)}
-                  placeholder="Tahun min"
-                  className="w-24 rounded-full border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-brand-400 focus-visible:ring-2 focus-visible:ring-brand-400"
-                  aria-label="Tahun minimum"
-                />
-                <span className="text-xs text-slate-400 dark:text-slate-500">—</span>
-                <input
-                  type="number"
-                  value={maxYear}
-                  onChange={(e) => setMaxYear(e.target.value)}
-                  placeholder="Tahun max"
-                  className="w-24 rounded-full border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-brand-400 focus-visible:ring-2 focus-visible:ring-brand-400"
-                  aria-label="Tahun maksimum"
-                />
-              </div>
+
             </div>
 
             <span className="badge bg-violet-600 dark:bg-violet-500 px-4 py-2 text-xs font-bold text-white">
