@@ -22,8 +22,12 @@ async function bootstrap() {
   const frontendUrl = configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
   const isProduction = configService.get<string>('NODE_ENV') === 'production';
 
+  const originOptions = isProduction 
+    ? [frontendUrl] 
+    : ['http://localhost:3000', 'http://127.0.0.1:3000'];
+
   app.enableCors({
-    origin: isProduction ? [frontendUrl] : ['http://localhost:3000'],
+    origin: originOptions,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],

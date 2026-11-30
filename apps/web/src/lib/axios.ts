@@ -65,7 +65,7 @@ export function getErrorMessage(error: unknown): string {
   }
 
   if (err?.request) {
-    return 'Tidak dapat terhubung ke server. Pastikan backend berjalan di port 3001.';
+    return `Tidak dapat terhubung ke server. Pastikan backend berjalan di ${API_BASE_URL}.`;
   }
 
   return err?.message || 'Terjadi kesalahan yang tidak diketahui.';
