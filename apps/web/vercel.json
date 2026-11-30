@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "buildCommand": "bun run build --filter=@perpus-app/web",
-  "outputDirectory": "apps/web/.next",
-  "installCommand": "bun install",
+  "buildCommand": "cd ../.. && bun run build --filter=@perpus-app/web",
+  "outputDirectory": ".next",
+  "installCommand": "cd ../.. && bun install",
   "framework": "nextjs",
   "regions": ["sin1"],
   "env": {
