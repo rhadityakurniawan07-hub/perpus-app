@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "framework": "other",
+  "framework": "node",
   "functions": {
     "api/index.ts": {
       "includeFiles": "packages/prisma-client/prisma/generated/**"
