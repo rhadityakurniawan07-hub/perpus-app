@@ -11,7 +11,6 @@ export class PrismaService extends PrismaClient implements OnModuleInit {
       this.logger.log('Database connected successfully');
     } catch (error) {
       this.logger.error('Database connection failed', error);
-      throw error;
     }
   }
 
