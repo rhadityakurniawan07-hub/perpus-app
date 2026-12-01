@@ -1,22 +1,22 @@
-# Dockerfile for PERPUS API (NestJS)
+# Dockerfile for PERPUS API (NestJS + Bun)
 
 # =============================================================================
 # Base image
 # =============================================================================
-FROM node:20-alpine AS base
-
-# Install dependencies only when needed
-FROM base AS deps
-RUN apk add --no-cache libc6-compat
+FROM oven/bun:1.4.0 AS base
 WORKDIR /app
 
+# =============================================================================
+# Install dependencies
+# =============================================================================
+FROM base AS deps
 # Copy package files
-COPY package.json package-lock.json* ./
-COPY apps/api/package.json apps/api/package-lock.json* ./apps/api/
+COPY package.json bun.lockb* ./
+COPY apps/api/package.json ./apps/api/
 COPY packages/*/package.json ./packages/
 
-# Install dependencies
-RUN npm ci --workspaces --include-workspace-root
+# Install dependencies menggunakan Bun
+RUN bun install
 
 # =============================================================================
 # Build the application
@@ -27,10 +27,10 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Generate Prisma Client
-RUN cd packages/prisma-client && npx prisma generate
+RUN cd packages/prisma-client && bunx prisma generate
 
-# Build API application
-RUN npm run build --workspace=@perpus-app/api
+# Build API application menggunakan Turborepo/Bun
+RUN bun run build --filter=@perpus-app/api
 
 # =============================================================================
 # Production image
@@ -40,20 +40,14 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Create non-root user
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nestjs
-
 # Copy built application
-COPY --from=builder --chown=nestjs:nestjs /app/apps/api/dist ./dist
-COPY --from=builder --chown=nestjs:nestjs /app/apps/api/node_modules ./node_modules
-COPY --from=builder --chown=nestjs:nestjs /app/apps/api/package.json ./package.json
-COPY --from=builder --chown=nestjs:nestjs /app/packages/prisma-client/prisma ./prisma
-
-USER nestjs
+COPY --from=builder /app/apps/api/dist ./dist
+COPY --from=builder /app/apps/api/node_modules ./node_modules
+COPY --from=builder /app/apps/api/package.json ./package.json
+COPY --from=builder /app/packages/prisma-client/prisma ./prisma
 
 EXPOSE 3001
-
 ENV PORT=3001
 
-CMD ["node", "dist/main.js"]
+# Jalankan menggunakan Bun
+CMD ["bun", "dist/main.js"]
