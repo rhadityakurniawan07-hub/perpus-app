@@ -1,7 +1,6 @@
 {
   "version": 2,
   "framework": "node",
-  "runtime": "nodejs",
   "installCommand": "bun install",
   "buildCommand": "bun run build",
   "functions": {
