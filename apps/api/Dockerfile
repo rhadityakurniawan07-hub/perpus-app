@@ -10,10 +10,10 @@ WORKDIR /app
 # Install dependencies
 # =============================================================================
 FROM base AS deps
-# Copy package files
+# Copy package files (Mempertahankan struktur folder)
 COPY package.json bun.lockb* ./
 COPY apps/api/package.json ./apps/api/
-COPY packages/*/package.json ./packages/
+COPY packages/ ./packages/ 
 
 # Install dependencies menggunakan Bun
 RUN bun install
@@ -40,14 +40,18 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Copy built application
-COPY --from=builder /app/apps/api/dist ./dist
-COPY --from=builder /app/apps/api/node_modules ./node_modules
-COPY --from=builder /app/apps/api/package.json ./package.json
-COPY --from=builder /app/packages/prisma-client/prisma ./prisma
+# Copy seluruh node_modules dari builder (karena Bun melakukan hoisting di monorepo)
+COPY --from=builder /app/node_modules ./node_modules
+
+# Copy hasil build API
+COPY --from=builder /app/apps/api/dist ./apps/api/dist
+COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
+
+# Copy folder prisma-client (karena ini workspace package)
+COPY --from=builder /app/packages/prisma-client ./packages/prisma-client
 
 EXPOSE 3001
 ENV PORT=3001
 
-# Jalankan menggunakan Bun
-CMD ["bun", "dist/main.js"]
+# Jalankan aplikasi menggunakan Bun (menyesuaikan path dist yang baru)
+CMD ["bun", "apps/api/dist/main.js"]
