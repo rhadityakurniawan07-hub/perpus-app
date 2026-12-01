@@ -50,5 +50,4 @@ packages/prisma-client/prisma/*.db-journal
 
 # Docker
 .dockerignore
-Dockerfile*
 docker-compose*.yml
