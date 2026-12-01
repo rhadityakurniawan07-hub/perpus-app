@@ -49,10 +49,10 @@ async function bootstrap() {
   SwaggerModule.setup('api', app, document);
 
   const port = configService.get<number>('PORT') || 3001;
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0'); 
   const logger = app.get(Logger);
-  logger.log(`Application is running on: http://localhost:${port}`);
-  logger.log(`Swagger docs: http://localhost:${port}/api`);
+  logger.log(`Application is running on: http://0.0.0.0:${port}`);
+  logger.log(`Swagger docs: http://0.0.0.0:${port}/api`);
   logger.log(`Environment: ${isProduction ? 'production' : 'development'}`);
 }
 bootstrap();
