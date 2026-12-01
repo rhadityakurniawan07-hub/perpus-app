@@ -1,1 +1,1 @@
-export { default } from '../apps/api/src/main.serverless';
+export { default } from '../apps/api/dist/main.serverless';
