@@ -26,9 +26,8 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate Prisma Client (lewati auto-install npm)
-ENV PRISMA_GENERATE_SKIP_AUTOINSTALL=true
-RUN cd packages/prisma-client && bunx prisma@5.22.0 generate --schema=./prisma/schema.prisma
+# Ganti menjadi ini (jalankan dari root menggunakan filter)
+RUN bun run generate --filter=@perpus-app/prisma-client
 
 # Build API application menggunakan Turborepo/Bun
 RUN bun run build --filter=@perpus-app/api
