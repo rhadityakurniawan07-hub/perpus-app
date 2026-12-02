@@ -27,7 +27,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Generate Prisma Client
-RUN cd packages/prisma-client && bunx prisma generate
+RUN cd packages/prisma-client && bun run build
 
 # Build API application menggunakan Turborepo/Bun
 RUN bun run build --filter=@perpus-app/api
