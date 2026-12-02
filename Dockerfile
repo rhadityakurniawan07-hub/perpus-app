@@ -27,7 +27,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Ganti menjadi ini (jalankan dari root menggunakan filter)
-RUN bun run generate --filter=@perpus-app/prisma-client
+# Generate Prisma langsung dari root, tunjuk ke path schema
+RUN bunx prisma@5.22.0 generate --schema=./packages/prisma-client/prisma/schema.prisma
 
 # Build API application menggunakan Turborepo/Bun
 RUN bun run build --filter=@perpus-app/api
