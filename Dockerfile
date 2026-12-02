@@ -1,22 +1,18 @@
-# Dockerfile for PERPUS API (NestJS + Bun)
+# Dockerfile for PERPUS API (NestJS + Bun + Node binary)
 
 # =============================================================================
-# Base image
+# Base image (Bun)
 # =============================================================================
-# Gunakan image yang memiliki Bun dan Node.js
-FROM imbios/bun-node:1.4.0-20-slim AS base
+FROM oven/bun:1.4.0 AS base
 WORKDIR /app
 
 # =============================================================================
 # Install dependencies
 # =============================================================================
 FROM base AS deps
-# Copy package files (Mempertahankan struktur folder)
 COPY package.json bun.lock* ./
 COPY apps/api/package.json ./apps/api/
 COPY packages/ ./packages/ 
-
-# Install dependencies menggunakan Bun
 RUN bun install
 
 # =============================================================================
@@ -27,8 +23,10 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Ganti menjadi ini (jalankan dari root menggunakan filter)
-# Generate Prisma langsung dari root, tunjuk ke path schema
+# Ambil binary Node.js dari image resmi Node untuk memenuhi kebutuhan Prisma
+COPY --from=node:20-alpine /usr/local/bin/node /usr/local/bin/node
+
+# Generate Prisma Client (sekarang Node.js sudah tersedia)
 RUN bunx prisma@5.22.0 generate --schema=./packages/prisma-client/prisma/schema.prisma
 
 # Build API application menggunakan Turborepo/Bun
@@ -39,21 +37,16 @@ RUN bun run build --filter=@perpus-app/api
 # =============================================================================
 FROM base AS runner
 WORKDIR /app
-
 ENV NODE_ENV=production
 
-# Copy seluruh node_modules dari builder (karena Bun melakukan hoisting di monorepo)
-COPY --from=builder /app/node_modules ./node_modules
+# Salin juga binary Node.js ke tahap runner untuk berjaga-jaga
+COPY --from=node:20-alpine /usr/local/bin/node /usr/local/bin/node
 
-# Copy hasil build API
+COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
-
-# Copy folder prisma-client (karena ini workspace package)
 COPY --from=builder /app/packages/prisma-client ./packages/prisma-client
 
 EXPOSE 3001
 ENV PORT=3001
-
-# Jalankan aplikasi menggunakan Bun (menyesuaikan path dist yang baru)
 CMD ["bun", "apps/api/dist/main.js"]
