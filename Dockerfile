@@ -11,7 +11,7 @@ WORKDIR /app
 # =============================================================================
 FROM base AS deps
 # Copy package files (Mempertahankan struktur folder)
-COPY package.json bun.lockb* ./
+COPY package.json bun.lock* ./
 COPY apps/api/package.json ./apps/api/
 COPY packages/ ./packages/ 
 
