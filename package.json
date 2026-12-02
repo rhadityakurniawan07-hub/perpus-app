@@ -8,10 +8,11 @@
     "prisma:push": "cd packages/prisma-client && bun run push",
     "prisma:seed": "cd packages/prisma-client && bun run seed",
     "import:google-books": "bun run scripts/import-google-books.ts",
-    "build": "turbo run build",
+    "build": "turbo run build --filter=@perpus-app/api",
+    "start": "bun apps/api/dist/main.js",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,md}",
     "check-types": "turbo run check-types"
   },
   "devDependencies": {
