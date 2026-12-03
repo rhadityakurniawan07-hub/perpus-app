@@ -91,7 +91,6 @@ async function main() {
       isbn: '9789799731236',
       year: 1980,
       description: 'Klasik sastra Indonesia yang menceritakan perjuangan Minke di masa kolonial.',
-      coverImage: 'https://books.google.com/books/content?id=...&printsec=frontcover&img=1&zoom=1&source=gbs_api',
       totalStock: 5,
       availableStock: 5,
       shelfLocation: 'A-01-01',
@@ -104,7 +103,6 @@ async function main() {
       isbn: '9789793062792',
       year: 2005,
       description: 'Kisah inspiratif anak-anak Belitung yang berjuang untuk pendidikan.',
-      coverImage: 'https://books.google.com/books/content?id=...&printsec=frontcover&img=1&zoom=1&source=gbs_api',
       totalStock: 3,
       availableStock: 3,
       shelfLocation: 'A-01-02',
@@ -117,7 +115,6 @@ async function main() {
       isbn: '9786024123456',
       year: 2018,
       description: 'Panduan praktis filsafat Stoa untuk kehidupan modern.',
-      coverImage: 'https://books.google.com/books/content?id=...&printsec=frontcover&img=1&zoom=1&source=gbs_api',
       totalStock: 4,
       availableStock: 4,
       shelfLocation: 'B-02-01',
@@ -130,7 +127,6 @@ async function main() {
       isbn: '9786024246872',
       year: 2015,
       description: 'Sejarah umat manusia dari masa praaksara hingga era digital.',
-      coverImage: 'https://books.google.com/books/content?id=...&printsec=frontcover&img=1&zoom=1&source=gbs_api',
       totalStock: 2,
       availableStock: 2,
       shelfLocation: 'C-03-01',
@@ -143,7 +139,6 @@ async function main() {
       isbn: '9780132350884',
       year: 2008,
       description: 'Panduan menulis kode yang bersih, readable, dan maintainable.',
-      coverImage: 'https://books.google.com/books/content?id=...&printsec=frontcover&img=1&zoom=1&source=gbs_api',
       totalStock: 3,
       availableStock: 3,
       shelfLocation: 'D-04-01',
@@ -154,7 +149,7 @@ async function main() {
     if (book.categoryId) {
       await prisma.book.upsert({
         where: { isbn: book.isbn },
-        update: {},
+        update: { coverImage: null },
         create: book,
       });
     }
