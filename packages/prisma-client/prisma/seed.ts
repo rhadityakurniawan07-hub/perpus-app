@@ -1,3 +1,23 @@
+const fs = require('fs');
+const path = require('path');
+
+// Muat .env dari apps/api (Database + Google Books API Key) sebelum PrismaClient diinisialisasi.
+function loadEnv(filePath: string): void {
+  if (!fs.existsSync(filePath)) return;
+  const content = fs.readFileSync(filePath, 'utf8');
+  for (const line of content.split('\n')) {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (!match) continue;
+    let value = match[2].trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    process.env[match[1]] = value;
+  }
+}
+
+loadEnv(path.resolve(__dirname, '../../../apps/api/.env'));
+
 const { PrismaClient } = require('./generated/client');
 const bcrypt = require('bcrypt');
 
@@ -28,7 +48,6 @@ async function main() {
   console.log('✅ Categories seeded');
 
   // Seed Admin User
-  const hashedPassword = await bcrypt.hash('130207', 10);
   const admin = await prisma.user.upsert({
     where: { email: 'admin@perpus.co.id' },
     update: {},
@@ -57,7 +76,7 @@ async function main() {
   console.log('✅ Demo member seeded:', member.email);
 
   // Seed Sample Books
-  const fictiionCat = await prisma.category.findUnique({ where: { name: 'Fiksi Sastra & Klasik' } });
+  const fictionCat = await prisma.category.findUnique({ where: { name: 'Fiksi Sastra & Klasik' } });
   const philosophyCat = await prisma.category.findUnique({ where: { name: 'Filsafat & Pemikiran' } });
   const scienceCat = await prisma.category.findUnique({ where: { name: 'Sains & Kosmologi' } });
   const historyCat = await prisma.category.findUnique({ where: { name: 'Sejarah & Dokumenter' } });
@@ -68,7 +87,7 @@ async function main() {
       title: 'Bumi Manusia',
       author: 'Pramoedya Ananta Toer',
       publisher: 'Hasta Mitra',
-      categoryId: fictiionCat?.id,
+      categoryId: fictionCat?.id,
       isbn: '9789799731236',
       year: 1980,
       description: 'Klasik sastra Indonesia yang menceritakan perjuangan Minke di masa kolonial.',
@@ -81,7 +100,7 @@ async function main() {
       title: 'Laskar Pelangi',
       author: 'Andrea Hirata',
       publisher: 'Bentang Pustaka',
-      categoryId: fictiionCat?.id,
+      categoryId: fictionCat?.id,
       isbn: '9789793062792',
       year: 2005,
       description: 'Kisah inspiratif anak-anak Belitung yang berjuang untuk pendidikan.',
@@ -142,13 +161,92 @@ async function main() {
   }
   console.log('✅ Sample books seeded');
 
+  // Import Google Books (~20) untuk katalog agar tidak hanya 2 buku saja yang terindeks.
+  const GOOGLE_BOOKS_QUERY = 'novel';
+  const GOOGLE_BOOKS_MAX = 20;
+  const googleApiKey = process.env.GOOGLE_BOOKS_API_KEY;
+  if (!googleApiKey) {
+    console.warn('⚠️  GOOGLE_BOOKS_API_KEY tidak tersedia, melewati impor Google Books.');
+  } else {
+    const googleCategory = await prisma.category.upsert({
+      where: { name: 'Google Books' },
+      update: {},
+      create: { name: 'Google Books', description: 'Buku yang diimpor dari Google Books API.' },
+    });
+
+    const url =
+      `https://www.googleapis.com/books/v1/volumes` +
+      `?q=${encodeURIComponent(GOOGLE_BOOKS_QUERY)}&maxResults=${GOOGLE_BOOKS_MAX}&key=${encodeURIComponent(googleApiKey)}`;
+
+    let res: Response;
+    try {
+      res = await fetch(url);
+    } catch {
+      throw new Error('Gagal terhubung ke Google Books API. Periksa koneksi internet.');
+    }
+
+    if (!res.ok) {
+      throw new Error(`Google Books API mengembalikan error (HTTP ${res.status}).`);
+    }
+
+    const data = await res.json();
+    const items: Array<{ volumeInfo?: any }> = Array.isArray(data?.items) ? data.items : [];
+
+    let imported = 0;
+    let skipped = 0;
+
+    for (const item of items) {
+      const info = item?.volumeInfo ?? {};
+      const identifiers: Array<{ type: string; identifier: string }> = info.industryIdentifiers ?? [];
+      const isbn =
+        identifiers.find((i) => i.type === 'ISBN_13')?.identifier ??
+        identifiers.find((i) => i.type === 'ISBN_10')?.identifier ??
+        null;
+
+      if (isbn) {
+        const existing = await prisma.book.findUnique({ where: { isbn } });
+        if (existing) {
+          skipped++;
+          continue;
+        }
+      }
+
+      const year =
+        info.publishedDate ? parseInt(String(info.publishedDate).slice(0, 4), 10) || new Date().getFullYear() : new Date().getFullYear();
+
+      let coverImage: string | null =
+        info.imageLinks?.thumbnail ?? info.imageLinks?.smallThumbnail ?? null;
+      if (coverImage) {
+        coverImage = coverImage.replace(/^http:\/\//i, 'https://');
+      }
+
+      try {
+        await prisma.book.create({
+          data: {
+            title: info.title ?? 'Tanpa Judul',
+            author: (info.authors ?? []).join(', ') || 'Tidak diketahui',
+            publisher: info.publisher ?? 'Tidak diketahui',
+            categoryId: googleCategory.id,
+            isbn: isbn ?? undefined,
+            year,
+            description: info.description ?? undefined,
+            coverImage: coverImage ?? undefined,
+            totalStock: 5,
+            availableStock: 5,
+            shelfLocation: 'G-01',
+          },
+        });
+        imported++;
+      } catch {
+        skipped++;
+      }
+    }
+
+    console.log(`✅ Google Books imported: ${imported}, skipped: ${skipped}`);
+  }
+
   console.log('🎉 Seeding completed successfully!');
 }
-
-const { PrismaClient } = require('./generated/client');
-const bcrypt = require('bcrypt');
-
-const prisma = new PrismaClient();
 
 main()
   .catch((e) => {
