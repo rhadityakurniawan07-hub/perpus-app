@@ -64,12 +64,12 @@ export class BooksService {
     const sortField =
       sortBy === 'rating' ? 'averageRating' : sortBy === 'reviews' ? 'reviewCount' : sortBy;
 
-    const takeRaw = limit !== undefined ? Number(limit) : undefined;
+    const takeRaw = limit !== undefined ? Number(limit) : 12;
     const pageRaw = page !== undefined ? Number(page) : undefined;
-    const take = takeRaw && !Number.isNaN(takeRaw) && takeRaw > 0 ? Math.min(takeRaw, 100) : undefined;
+    const take = takeRaw && !Number.isNaN(takeRaw) && takeRaw > 0 ? Math.min(takeRaw, 100) : 12;
     const currentPage = pageRaw && !Number.isNaN(pageRaw) && pageRaw > 0 ? pageRaw : 1;
     const skip = take !== undefined ? (currentPage - 1) * take : undefined;
-    const paginate = take !== undefined;
+    const paginate = true;
 
     if (paginate) {
       const [data, total] = await Promise.all([

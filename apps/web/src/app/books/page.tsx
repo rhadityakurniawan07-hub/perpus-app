@@ -87,6 +87,7 @@ export default function BooksPage() {
       sortBy,
       order: sortBy === 'rating' || sortBy === 'year' ? 'desc' : 'asc',
       page: 1,
+      limit: 12,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paramsReady, search, category, minRating, sortBy]);
