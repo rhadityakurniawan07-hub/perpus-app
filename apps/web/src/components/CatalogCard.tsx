@@ -36,6 +36,7 @@ export default function CatalogCard({ book, readingStatus, onOpen }: CatalogCard
   const rating = isGoogle ? 0 : (book as Book).averageRating ?? 0;
   const reviewCount = isGoogle ? 0 : (book as Book).reviewCount ?? 0;
   const positivePercent = isGoogle ? 0 : (book as Book).positivePercent ?? 0;
+  const hasCover = !!book.coverImage;
   const categoryName = (book as any).category?.name || (isGoogle ? 'Google Books' : 'Umum');
 
   useEffect(() => {
@@ -236,7 +237,7 @@ export default function CatalogCard({ book, readingStatus, onOpen }: CatalogCard
   return (
     <article
       ref={cardRef}
-      className="group relative flex h-full min-h-[18rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_8px_24px_rgba(30,27,75,0.08)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(30,27,75,0.14)] sm:min-h-[17rem] sm:p-2.5"
+      className={`group relative flex h-full min-h-[18rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_8px_24px_rgba(30,27,75,0.08)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(30,27,75,0.14)] sm:min-h-[17rem] sm:p-2.5 ${hasCover ? 'ring-2 ring-violet-500 ring-offset-2' : ''}`}
     >
       {isGoogle ? (
         <div className="flex h-full flex-col gap-2 sm:flex-row">
