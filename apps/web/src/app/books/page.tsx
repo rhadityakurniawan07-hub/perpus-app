@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import CatalogCard, { isGoogleBook } from '@/components/CatalogCard';
-import BookDetailModal from '@/components/BookDetailModal';
 import { SkeletonGrid } from '@/components/Skeleton';
 import api, { getErrorMessage } from '@/lib/axios';
 import { Category, ReadingStatusValue, Book } from '@/types';
@@ -40,7 +39,6 @@ export default function BooksPage() {
   const { isAuthenticated, user } = useAuth();
   const { books, loading, error, fetchBooks, loadMore, hasMore } = useBooks();
   const { fetchMyReading } = useReadingStatus();
-  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
 
   const isAdmin = user?.role === 'ADMIN';
 
@@ -314,8 +312,6 @@ export default function BooksPage() {
                   ✓ 4.5+ Saja
                 </label>
               )}
-
-
             </div>
 
             <span className="badge bg-violet-600 dark:bg-violet-500 px-4 py-2 text-xs font-bold text-white">
@@ -369,7 +365,6 @@ export default function BooksPage() {
                     key={`local-${item.book.id}`}
                     book={item.book}
                     readingStatus={readingMap[item.book.id] ?? null}
-                    onOpen={(b) => setSelectedBook(b as Book)}
                   />
                 ) : (
                   <CatalogCard
@@ -415,18 +410,9 @@ export default function BooksPage() {
                 )}
               </div>
             )}
-
-            {/* Modal detail buku */}
-            {selectedBook && (
-              <BookDetailModal
-                book={selectedBook}
-                onClose={() => setSelectedBook(null)}
-              />
-            )}
           </>
         )}
       </div>
     </main>
   );
 }
-

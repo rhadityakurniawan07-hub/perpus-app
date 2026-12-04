@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { Book, ReadingStatusValue, Review } from '@/types';
 import api, { getErrorMessage } from '@/lib/axios';
@@ -14,17 +13,14 @@ export type CatalogBook = Book | (GoogleBookResult & { __isGoogle: true });
 interface CatalogCardProps {
   book: CatalogBook;
   readingStatus?: ReadingStatusValue | null;
-  onOpen?: (book: Book) => void;
 }
 
 export function isGoogleBook(book: CatalogBook): book is GoogleBookResult & { __isGoogle: true } {
   return (book as any).__isGoogle === true;
 }
 
-export default function CatalogCard({ book, readingStatus, onOpen }: CatalogCardProps) {
+export default function CatalogCard({ book, readingStatus }: CatalogCardProps) {
   const { isAuthenticated } = useAuth();
-  const pathname = usePathname();
-  const router = useRouter();
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
   const [latestReview, setLatestReview] = useState<Review | null>(null);
@@ -38,6 +34,7 @@ export default function CatalogCard({ book, readingStatus, onOpen }: CatalogCard
   const positivePercent = isGoogle ? 0 : (book as Book).positivePercent ?? 0;
   const hasCover = !!book.coverImage;
   const categoryName = (book as any).category?.name || (isGoogle ? 'Google Books' : 'Umum');
+  const bookId = isGoogle ? (book as any).volumeId : localId;
 
   useEffect(() => {
     requestedReviewRef.current = false;
@@ -78,7 +75,7 @@ export default function CatalogCard({ book, readingStatus, onOpen }: CatalogCard
     return () => observer.disconnect();
   }, [localId]);
 
-  async function handleOpen() {
+  async function handleImportGoogleBook() {
     setImporting(true);
     setError('');
     if (!isGoogleBook(book)) {
@@ -86,7 +83,8 @@ export default function CatalogCard({ book, readingStatus, onOpen }: CatalogCard
       return;
     }
     if (!isAuthenticated) {
-      router.push(`/login?next=${encodeURIComponent(pathname || '/books')}`);
+      const pathname = window.location.pathname;
+      window.location.href = `/login?next=${encodeURIComponent(pathname || '/books')}`;
       setImporting(false);
       return;
     }
@@ -121,7 +119,7 @@ export default function CatalogCard({ book, readingStatus, onOpen }: CatalogCard
   const quoteAuthor = latestReview?.user?.name || (book.description ? 'Sinopsis buku' : 'Belum ada ulasan');
   const coverPanel = (
     <div className="relative flex h-36 shrink-0 touch-none items-center justify-center overflow-visible rounded-2xl bg-slate-100 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.04)] sm:h-auto sm:w-28 sm:self-stretch lg:w-32">
-{book.coverImage ? (
+      {book.coverImage ? (
         <Image
           src={book.coverImage}
           alt={book.title}
@@ -143,26 +141,26 @@ export default function CatalogCard({ book, readingStatus, onOpen }: CatalogCard
   const body = (
     <div className="flex min-w-0 flex-1 flex-col text-left">
       <div className="flex min-w-0 items-start justify-between gap-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <span className="inline-flex max-w-[8.5rem] items-center truncate rounded-md bg-violet-50 px-2 py-1 text-[8px] font-black uppercase tracking-[0.14em] text-violet-700 sm:text-[9px]">
-          {categoryName}
-        </span>
-        {book.year && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-[8px] font-bold text-slate-500 sm:text-[9px]">
-            <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v15a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" />
-            </svg>
-            {book.year}
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="inline-flex max-w-[8.5rem] items-center truncate rounded-md bg-violet-50 px-2 py-1 text-[8px] font-black uppercase tracking-[0.14em] text-violet-700 sm:text-[9px]">
+            {categoryName}
           </span>
-        )}
+          {book.year && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-[8px] font-bold text-slate-500 sm:text-[9px]">
+              <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v15a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" />
+              </svg>
+              {book.year}
+            </span>
+          )}
+        </div>
+        <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[8px] font-bold shadow-sm sm:text-[9px] ${status.className}`}>
+          <svg className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21l-7.5-4.5L4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
+          </svg>
+          {status.label}
+        </span>
       </div>
-      <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[8px] font-bold shadow-sm sm:text-[9px] ${status.className}`}>
-        <svg className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21l-7.5-4.5L4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
-        </svg>
-        {status.label}
-      </span>
-    </div>
 
       <h3 className="mt-2 line-clamp-2 break-words pr-1 text-[15px] font-black leading-tight tracking-tight text-slate-950 sm:text-base">
         {book.title}
@@ -214,7 +212,7 @@ export default function CatalogCard({ book, readingStatus, onOpen }: CatalogCard
         {error && <p className="mb-1 text-[8px] leading-tight text-red-600">{error}</p>}
         {isGoogle ? (
           <button
-            onClick={handleOpen}
+            onClick={handleImportGoogleBook}
             disabled={importing}
             className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-700 py-2.5 text-[10px] font-bold text-white transition hover:bg-indigo-600 disabled:cursor-wait disabled:opacity-70"
           >
@@ -234,32 +232,24 @@ export default function CatalogCard({ book, readingStatus, onOpen }: CatalogCard
     </div>
   );
 
+  const cardContent = isGoogle ? (
+    <div className="flex h-full flex-col gap-2 sm:flex-row">
+      {coverPanel}
+      {body}
+    </div>
+  ) : (
+    <Link href={`/books/${(book as Book).id}`} className="flex h-full flex-col gap-2 sm:flex-row">
+      {coverPanel}
+      {body}
+    </Link>
+  );
+
   return (
     <article
       ref={cardRef}
       className={`group relative flex h-full min-h-[18rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_8px_24px_rgba(30,27,75,0.08)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(30,27,75,0.14)] sm:min-h-[17rem] sm:p-2.5 ${hasCover ? 'ring-2 ring-violet-500 ring-offset-2' : ''}`}
     >
-      {isGoogle ? (
-        <div className="flex h-full flex-col gap-2 sm:flex-row">
-          {coverPanel}
-          {body}
-        </div>
-      ) : onOpen ? (
-        <button
-          type="button"
-          onClick={() => onOpen(book as Book)}
-          className="flex h-full w-full flex-col gap-2 text-left sm:flex-row focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 rounded-2xl"
-          aria-label={`Buka detail ${book.title}`}
-        >
-          {coverPanel}
-          {body}
-        </button>
-      ) : (
-        <Link href={`/books/${(book as Book).id}`} className="flex h-full flex-col gap-2 sm:flex-row">
-          {coverPanel}
-          {body}
-        </Link>
-      )}
+      {cardContent}
     </article>
   );
 }
